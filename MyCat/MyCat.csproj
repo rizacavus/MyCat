@@ -5,9 +5,15 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationIcon>scottish.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="scottish_fold.png" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="orange_tabby.png" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="scottish_fold.png" />
+    <EmbeddedResource Include="orange_tabby.png" />
+    <EmbeddedResource Include="scottish_fold_extra.png" />
+    <EmbeddedResource Include="orange_tabby_extra.png" />
   </ItemGroup>
 </Project>
