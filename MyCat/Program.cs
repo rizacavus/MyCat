@@ -10,6 +10,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 
 namespace DesktopPet;
 
@@ -57,6 +59,15 @@ public sealed class AnimSet
 
 public class PetWindow : Window
 {
+    private const int GWL_EXSTYLE = -20;
+    private const int WS_EX_TOOLWINDOW = 0x00000080;
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
     private const int Columns = 4;
 
     private static readonly List<PetWindow> AllCats = new();
@@ -109,6 +120,12 @@ public class PetWindow : Window
         // Scottish = Small (0.36), Tabby = Tiny (0.28)
         _scale = type == 1 ? 0.32 : 0.24;
         Title = "Aslan ve Mısır";
+        SourceInitialized += (_, _) =>
+        {
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+            SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_TOOLWINDOW);
+        };
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -821,13 +838,28 @@ public class PetWindow : Window
                     SetState(CatState.Run, 18);
                 }),
                 ("ScratchOrClimb", () =>
-                {
-                    var area = SystemParameters.WorkArea;
-                    var nearest = (Left - area.Left) < (area.Right - (Left + Width))
-                        ? WallSide.LeftWall
-                        : WallSide.RightWall;
-                    AttachToWall(nearest, _rng.Next(2) == 0 ? CatState.Scratch : CatState.TreeClimb);
-                })
+                    {
+                        var area = SystemParameters.WorkArea;
+                        bool leftIsCloser = (Left - area.Left) < (area.Right - (Left + Width));
+                        double distToWall = leftIsCloser ? (Left - area.Left) : (area.Right - (Left + Width));
+
+                        if (_wall != WallSide.Floor)
+                        {
+                            JumpOffWall();
+                        }
+                        else if (distToWall < 90)
+                        {
+                            // Zaten duvara yakınsa doğrudan tutunsun
+                            AttachToWall(leftIsCloser ? WallSide.LeftWall : WallSide.RightWall,
+                                _rng.Next(2) == 0 ? CatState.Scratch : CatState.TreeClimb);
+                        }
+                        else
+                        {
+                            // Uzaktaysa ışınlanmak yerine en yakın duvara doğru koşsun
+                            _facing = leftIsCloser ? -1 : 1;
+                            SetState(CatState.Run, 24);
+                        }
+                    })
             };
 
             for (int i = pool.Count - 1; i > 0; i--)
